@@ -32,6 +32,10 @@ class FinderTests(TestCase):
 
     def test_profile(self):
         self.client.force_login(self.owner)
+        form = self.client.get('/users/edit-profile/').context['form']
+        self.assertFalse(form.is_bound)
+        self.assertEqual(form['name'].value(), self.owner.name)
+        self.assertEqual(form['surname'].value(), self.owner.surname)
         data = dict(name='Юля', surname='Ли', phone='89123456789')
         self.assertRedirects(self.client.post('/users/edit-profile/', data), self.profile)
         self.client.force_login(self.other)

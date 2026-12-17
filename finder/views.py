@@ -41,7 +41,7 @@ def edit_profile(request, password=False):
         form = PasswordChangeForm(request.user, data)
         template = 'users/change_password.html'
     else:
-        form = ProfileForm(data, request.FILES, instance=request.user)
+        form = ProfileForm(data, request.FILES or None, instance=request.user)
         template = 'users/edit_profile.html'
     if form.is_valid():
         user = form.save()
