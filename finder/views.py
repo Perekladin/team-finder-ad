@@ -41,6 +41,9 @@ def edit_profile(request, password=False):
         form = PasswordChangeForm(request.user, data)
         template = 'users/change_password.html'
     else:
+        if data is not None and 'email' not in data:
+            data = data.copy()
+            data['email'] = request.user.email
         form = ProfileForm(data, request.FILES or None, instance=request.user)
         template = 'users/edit_profile.html'
     if form.is_valid():

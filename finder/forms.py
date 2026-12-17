@@ -37,7 +37,7 @@ class LoginForm(forms.Form):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ('name', 'surname', 'avatar', 'about', 'phone', 'github_url')
+        fields = ('name', 'surname', 'email', 'avatar', 'about', 'phone', 'github_url')
         widgets = {'avatar': forms.FileInput()}
 
 

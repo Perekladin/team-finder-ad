@@ -100,3 +100,45 @@ class FinderTests(TestCase):
         self.client.force_login(admin)
         for path in ('add/', f'{self.owner.pk}/change/', f'{self.owner.pk}/password/'):
             self.assertEqual(self.client.get('/admin/finder/user/' + path).status_code, 200)
+
+    def test_guest_access(self):
+        for url in ('/projects/list/', '/project/list/'):
+            response = self.client.get(url)
+            self.assertContains(response, self.project.name)
+            self.assertNotContains(response, 'href="/projects/create-project')
+        for path in ('/users/edit-profile/', '/users/change-password/',
+                     '/projects/create-project/', self.url + 'edit/'):
+            self.assertRedirects(self.client.get(path), '/users/login/?next=' + path)
+        for action in ('complete/', 'toggle-participate/', 'toggle-favorite/', 'skills/add/'):
+            self.assertEqual(self.client.post(self.url + action).status_code, 302)
+        self.assertFalse(self.project.participants.exists())
+
+    def test_email_change(self):
+        self.client.force_login(self.owner)
+        data = dict(name='Юля', surname='Котова', email=self.other.email)
+        response = self.client.post('/users/edit-profile/', data)
+        self.assertIn('email', response.context['form'].errors)
+        data['email'] = 'updated@example.org'
+        self.assertRedirects(self.client.post('/users/edit-profile/', data), self.profile)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.email, data['email'])
+
+    def test_user_filters(self):
+        fan = User.objects.create_user('fan@example.org', name='Илья', surname='Ли')
+        member = User.objects.create_user('member@example.org', name='Анна', surname='Ли')
+        self.other.favorites.add(self.project)
+        joined = Project.objects.create(name='Joined', owner=member)
+        joined.participants.add(self.other)
+        mine = Project.objects.create(name='Mine', owner=self.other)
+        mine.participants.add(self.owner)
+        fan.favorites.add(mine)
+        self.client.force_login(self.other)
+        for key, expected in (
+            ('owners-of-favorite-projects', self.owner),
+            ('owners-of-participating-projects', member),
+            ('interested-in-my-projects', fan),
+            ('participants-of-my-projects', self.owner),
+        ):
+            with self.subTest(key=key):
+                response = self.client.get('/users/list/', {'filter': key})
+                self.assertEqual(list(response.context['page_obj']), [expected])

@@ -47,6 +47,7 @@
         const res = await fetch(`${skillsUrl}?q=${encodeURIComponent(q)}`);
         if (!res.ok) return;
         const data = await res.json();
+        if (input.value.trim() !== q || inputWrapper.classList.contains("hidden")) return;
 
         suggestions.innerHTML = "";
         data.forEach(s => {
@@ -119,6 +120,12 @@
         });
         if (res.ok) {
           chip.remove();
+          if (!container.querySelector(".skill-chip")) {
+            const empty = document.createElement("span");
+            empty.className = "skill-empty";
+            empty.textContent = "Навыки не указаны";
+            container.insertBefore(empty, addBtn);
+          }
         }
       }
     });

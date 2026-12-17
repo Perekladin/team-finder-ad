@@ -45,5 +45,6 @@ urlpatterns = [
     path('', RedirectView.as_view(pattern_name='projects')),
     path('admin/', admin.site.urls),
     path('users/', include((users, 'users'))),
+    path('project/list/', views.projects),
     path('projects/', include(projects)),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
