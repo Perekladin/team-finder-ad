@@ -105,7 +105,7 @@
                 </div>
                 <div class="collapsed-project-card-footer">
                     <p class="project-date">{{ project.created_at|date:"d.m.Y" }}</p>
-                    {% with count=project.participants.count %}
+                    {% with count=project.member_count %}
                     <div class="project-participants">
                         {% include 'includes/svg/participants.html' %}
                         {{ count }}

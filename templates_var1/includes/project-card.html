@@ -16,9 +16,9 @@
             </div>
             {% if user.is_authenticated %}
             <button
-                    class="project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
+                    class="project-fav-icon {% if project.favorited %}favorite{% else %}not-favorite{% endif %}"
                     data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
+                    data-fav="{% if project.favorited %}true{% else %}false{% endif %}"
                     title="Добавить в избранное"
             >
                 {% include 'includes/svg/heart.html' %}
@@ -41,7 +41,7 @@
                 {{ project.status }}
             {% endif %}
         </span>
-        {% with count=project.participants.count %}
+        {% with count=project.member_count %}
         <div class="project-participants">
             {% include 'includes/svg/participants.html' %}
             {{ count }}

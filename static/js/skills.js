@@ -159,8 +159,9 @@
       const chip = document.createElement("span");
       chip.className = "skill-chip";
       chip.dataset.id = id;
-      chip.innerHTML = `${name} <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>`;
+      chip.innerHTML = ` <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>`;
 
+      chip.prepend(document.createTextNode(name));
       container.insertBefore(chip, addBtn);
 
       const empty = container.querySelector(".skill-empty");
