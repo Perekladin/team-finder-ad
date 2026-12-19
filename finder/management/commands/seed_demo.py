@@ -5,17 +5,35 @@ from finder.models import Project, Skill, User
 
 
 class Command(BaseCommand):
-    help = 'Добавить демонстрационные профили и проекты'
+    help = "Добавить демонстрационные профили и проекты"
 
     @transaction.atomic
     def handle(self, *args, **options):
         for email, name, surname, title, description, technology in [
-            ('anna@example.org', 'Анна', 'Орлова', 'Город пешком',
-             'Ищем дизайнера для карты пешеходных маршрутов.', 'Figma'),
-            ('max@example.org', 'Максим', 'Зайцев', 'Книжный клуб',
-             'Собираем команду для разработки сервиса обмена книгами.', 'Django'),
-            ('vera@example.org', 'Вера', 'Петрова', 'Музыка рядом',
-             'Помогите собрать афишу местных концертов.', 'JavaScript'),
+            (
+                "anna@example.org",
+                "Анна",
+                "Орлова",
+                "Город пешком",
+                "Ищем дизайнера для карты пешеходных маршрутов.",
+                "Figma",
+            ),
+            (
+                "max@example.org",
+                "Максим",
+                "Зайцев",
+                "Книжный клуб",
+                "Собираем команду для разработки сервиса обмена книгами.",
+                "Django",
+            ),
+            (
+                "vera@example.org",
+                "Вера",
+                "Петрова",
+                "Музыка рядом",
+                "Помогите собрать афишу местных концертов.",
+                "JavaScript",
+            ),
         ]:
             if User.objects.filter(email=email).exists():
                 continue

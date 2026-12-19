@@ -2,78 +2,178 @@
 
 import django.core.validators
 import django.db.models.deletion
-import finder.models
 from django.conf import settings
 from django.db import migrations, models
 
+import finder.models
+
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('auth', '0012_alter_user_first_name_max_length'),
+        ("auth", "0012_alter_user_first_name_max_length"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Skill',
+            name="Skill",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=124, unique=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("name", models.CharField(max_length=124, unique=True)),
             ],
             options={
-                'ordering': ['name'],
+                "ordering": ["name"],
             },
         ),
         migrations.CreateModel(
-            name='User',
+            name="User",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('password', models.CharField(max_length=128, verbose_name='password')),
-                ('last_login', models.DateTimeField(blank=True, null=True, verbose_name='last login')),
-                ('is_superuser', models.BooleanField(default=False, help_text='Designates that this user has all permissions without explicitly assigning them.', verbose_name='superuser status')),
-                ('email', models.EmailField(max_length=254, unique=True)),
-                ('name', models.CharField(max_length=124, verbose_name='Имя')),
-                ('surname', models.CharField(max_length=124, verbose_name='Фамилия')),
-                ('avatar', models.ImageField(blank=True, upload_to='avatars/')),
-                ('phone', models.CharField(blank=True, max_length=12, null=True, unique=True, validators=[django.core.validators.RegexValidator('^(8|\\+7)[0-9]{10}$', 'Неверный номер')], verbose_name='Телефон')),
-                ('github_url', models.URLField(blank=True, validators=[finder.models.validate_github], verbose_name='Ссылка на GitHub')),
-                ('about', models.TextField(blank=True, max_length=256, verbose_name='О себе')),
-                ('is_active', models.BooleanField(default=True)),
-                ('is_staff', models.BooleanField(default=False)),
-                ('groups', models.ManyToManyField(blank=True, help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.', related_name='user_set', related_query_name='user', to='auth.group', verbose_name='groups')),
-                ('user_permissions', models.ManyToManyField(blank=True, help_text='Specific permissions for this user.', related_name='user_set', related_query_name='user', to='auth.permission', verbose_name='user permissions')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("password", models.CharField(max_length=128, verbose_name="password")),
+                (
+                    "last_login",
+                    models.DateTimeField(blank=True, null=True, verbose_name="last login"),
+                ),
+                (
+                    "is_superuser",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Designates that this user has all permissions without explicitly assigning them.",
+                        verbose_name="superuser status",
+                    ),
+                ),
+                ("email", models.EmailField(max_length=254, unique=True)),
+                ("name", models.CharField(max_length=124, verbose_name="Имя")),
+                ("surname", models.CharField(max_length=124, verbose_name="Фамилия")),
+                ("avatar", models.ImageField(blank=True, upload_to="avatars/")),
+                (
+                    "phone",
+                    models.CharField(
+                        blank=True,
+                        max_length=12,
+                        null=True,
+                        unique=True,
+                        validators=[
+                            django.core.validators.RegexValidator(
+                                "^(8|\\+7)[0-9]{10}$", "Неверный номер"
+                            )
+                        ],
+                        verbose_name="Телефон",
+                    ),
+                ),
+                (
+                    "github_url",
+                    models.URLField(
+                        blank=True,
+                        validators=[finder.models.validate_github],
+                        verbose_name="Ссылка на GitHub",
+                    ),
+                ),
+                ("about", models.TextField(blank=True, max_length=256, verbose_name="О себе")),
+                ("is_active", models.BooleanField(default=True)),
+                ("is_staff", models.BooleanField(default=False)),
+                (
+                    "groups",
+                    models.ManyToManyField(
+                        blank=True,
+                        help_text="The groups this user belongs to. A user will get all permissions granted to each of their groups.",
+                        related_name="user_set",
+                        related_query_name="user",
+                        to="auth.group",
+                        verbose_name="groups",
+                    ),
+                ),
+                (
+                    "user_permissions",
+                    models.ManyToManyField(
+                        blank=True,
+                        help_text="Specific permissions for this user.",
+                        related_name="user_set",
+                        related_query_name="user",
+                        to="auth.permission",
+                        verbose_name="user permissions",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Project',
+            name="Project",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=200, verbose_name='Название проекта')),
-                ('description', models.TextField(blank=True, verbose_name='Описание проекта')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('github_url', models.URLField(blank=True, validators=[finder.models.validate_github], verbose_name='Ссылка на GitHub')),
-                ('status', models.CharField(choices=[('open', 'Открыт'), ('closed', 'Закрыт')], default='open', max_length=6, verbose_name='Статус')),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='owned_projects', to=settings.AUTH_USER_MODEL)),
-                ('participants', models.ManyToManyField(blank=True, related_name='participated_projects', to=settings.AUTH_USER_MODEL)),
-                ('skills', models.ManyToManyField(blank=True, related_name='projects', to='finder.skill')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("name", models.CharField(max_length=200, verbose_name="Название проекта")),
+                ("description", models.TextField(blank=True, verbose_name="Описание проекта")),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "github_url",
+                    models.URLField(
+                        blank=True,
+                        validators=[finder.models.validate_github],
+                        verbose_name="Ссылка на GitHub",
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[("open", "Открыт"), ("closed", "Закрыт")],
+                        default="open",
+                        max_length=6,
+                        verbose_name="Статус",
+                    ),
+                ),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="owned_projects",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "participants",
+                    models.ManyToManyField(
+                        blank=True,
+                        related_name="participated_projects",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "skills",
+                    models.ManyToManyField(blank=True, related_name="projects", to="finder.skill"),
+                ),
             ],
             options={
-                'ordering': ['-created_at', '-pk'],
+                "ordering": ["-created_at", "-pk"],
             },
         ),
         migrations.AddField(
-            model_name='user',
-            name='favorites',
-            field=models.ManyToManyField(blank=True, related_name='interested_users', to='finder.project'),
+            model_name="user",
+            name="favorites",
+            field=models.ManyToManyField(
+                blank=True, related_name="interested_users", to="finder.project"
+            ),
         ),
         migrations.AddField(
-            model_name='user',
-            name='skills',
-            field=models.ManyToManyField(blank=True, related_name='users', to='finder.skill'),
+            model_name="user",
+            name="skills",
+            field=models.ManyToManyField(blank=True, related_name="users", to="finder.skill"),
         ),
     ]
