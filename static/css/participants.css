@@ -43,6 +43,16 @@
     font-size: 14px;
 }
 
+.participant-name a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.participant-name a:hover,
+.participant-name a:focus-visible {
+    text-decoration: underline;
+}
+
 .participant-role {
     margin: 5px 0 0 0;
     font-size: 12px;

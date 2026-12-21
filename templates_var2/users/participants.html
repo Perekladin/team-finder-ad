@@ -36,19 +36,23 @@
     <div class="participants-grid">
         {% for participant in page_obj %}
         <div class="participant-card">
-            <div class="participant-card-header">
+            {% url 'users:detail' participant.pk as profile_url %}
+            <a class="participant-card-header" href="{{ profile_url }}"
+               aria-label="Профиль {{ participant.name }} {{ participant.surname }}">
                 {% if participant.avatar %}
                     <img src="{{ participant.avatar.url }}" alt="Аватар участника" class="participant-avatar">
                 {% else %}
                     <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию" class="participant-avatar">
                 {% endif %}
-            </div>
+            </a>
             <div class="participant-info">
-                <h3 class="participant-name">{{ participant.name }} {{ participant.surname }}</h3>
+                <h3 class="participant-name">
+                    <a href="{{ profile_url }}">{{ participant.name }} {{ participant.surname }}</a>
+                </h3>
                 <p class="participant-role">{{ participant.about|truncatechars:80 }}</p>
             </div>
             <div class="participant-card-footer">
-                <a href="/users/{{ participant.id }}" class="white-button">
+                <a href="{{ profile_url }}" class="white-button">
                     {% include 'includes/svg/eye.html' %} Посмотреть контакты
                 </a>
             </div>
