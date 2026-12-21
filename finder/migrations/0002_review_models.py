@@ -10,12 +10,12 @@ import finder.models
 
 def fill_phones(apps, schema_editor):
     users = apps.get_model("finder", "User").objects.using(schema_editor.connection.alias)
-    users.filter(phone__isnull=True).update(phone="")
+    users.filter(phone__isnull=False).update(normalized_phone=models.F("phone"))
 
 
-def restore_nulls(apps, schema_editor):
+def restore_phones(apps, schema_editor):
     users = apps.get_model("finder", "User").objects.using(schema_editor.connection.alias)
-    users.filter(phone="").update(phone=None)
+    users.exclude(normalized_phone="").update(phone=models.F("normalized_phone"))
 
 
 class Migration(migrations.Migration):
@@ -151,15 +151,9 @@ class Migration(migrations.Migration):
             name="is_staff",
             field=models.BooleanField(default=False, verbose_name="Доступ к админке"),
         ),
-        migrations.AlterField(
+        migrations.AddField(
             model_name="user",
-            name="phone",
-            field=models.CharField(max_length=12, blank=True, null=True),
-        ),
-        migrations.RunPython(fill_phones, restore_nulls),
-        migrations.AlterField(
-            model_name="user",
-            name="phone",
+            name="normalized_phone",
             field=models.CharField(
                 blank=True,
                 default="",
@@ -170,6 +164,9 @@ class Migration(migrations.Migration):
                 verbose_name="Телефон",
             ),
         ),
+        migrations.RunPython(fill_phones, restore_phones),
+        migrations.RemoveField(model_name="user", name="phone"),
+        migrations.RenameField(model_name="user", old_name="normalized_phone", new_name="phone"),
         migrations.AlterField(
             model_name="user",
             name="skills",
