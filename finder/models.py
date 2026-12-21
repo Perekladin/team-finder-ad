@@ -20,7 +20,7 @@ def validate_github(value):
         raise ValidationError("Укажите ссылку на GitHub.")
 
 
-def initial_avatar(name):
+def generate_initial_avatar(name):
     image = Image.new("RGB", (constants.AVATAR_SIZE,) * 2, constants.AVATAR_BACKGROUND)
     font = ImageFont.truetype(
         str(next((settings.BASE_DIR / "static/fonts").glob("*.otf"))), constants.AVATAR_FONT_SIZE
@@ -104,11 +104,14 @@ class User(AbstractBaseUser, PermissionsMixin):
             )
         ]
 
-    def normalize_phone(self):
-        if not self.phone:
-            self.phone = ""
-        elif self.phone.startswith("8"):
-            self.phone = "+7" + self.phone[1:]
+    def __str__(self):
+        return f"{self.name} {self.surname} ({self.email})"
+
+    def save(self, *args, **kwargs):
+        self.normalize_phone()
+        if not self.avatar:
+            self.avatar = generate_initial_avatar(self.name)
+        super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
@@ -116,24 +119,21 @@ class User(AbstractBaseUser, PermissionsMixin):
         if self.phone and User.objects.exclude(pk=self.pk).filter(phone=self.phone).exists():
             raise ValidationError({"phone": "Этот телефон уже используется."})
 
-    def save(self, *args, **kwargs):
-        self.normalize_phone()
-        if not self.avatar:
-            self.avatar = initial_avatar(self.name)
-        super().save(*args, **kwargs)
+    def normalize_phone(self):
+        if not self.phone:
+            self.phone = ""
+        elif self.phone.startswith("8"):
+            self.phone = "+7" + self.phone[1:]
 
 
 class ProjectQuerySet(models.QuerySet):
-    def with_member_count(self):
-        # При группировке Django не применяет Meta.ordering автоматически.
+    def annotate_member_count(self):
         return self.annotate(member_count=models.Count("participants")).order_by(
             *self.model._meta.ordering
         )
 
 
 class Project(models.Model):
-    objects = ProjectQuerySet.as_manager()
-
     class Status(models.TextChoices):
         OPEN = "open", "Открыт"
         CLOSED = "closed", "Закрыт"
@@ -159,6 +159,8 @@ class Project(models.Model):
     skills = models.ManyToManyField(
         Skill, verbose_name="Необходимые навыки", related_name="projects", blank=True
     )
+
+    objects = ProjectQuerySet.as_manager()
 
     class Meta:
         ordering: ClassVar = ["-created_at", "-pk"]

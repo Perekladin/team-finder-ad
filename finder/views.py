@@ -18,7 +18,7 @@ from .forms import LoginForm, ProfileForm, ProjectForm, RegisterForm
 from .models import Project, Skill, User
 
 
-def account(request, register=False):
+def handle_authentication(request, register=False):
     form_class = RegisterForm if register else LoginForm
     form = form_class(request.POST if request.method == "POST" else None)
     if not form.is_valid():
@@ -57,8 +57,8 @@ def edit_profile(request, password=False):
 
 
 @ensure_csrf_cookie
-def profile(request, pk):
-    owned = Project.objects.with_member_count()
+def show_profile(request, pk):
+    owned = Project.objects.annotate_member_count()
     users = User.objects.prefetch_related(Prefetch("owned_projects", queryset=owned))
     return render(request, "users/user-details.html", {"user": get_object_or_404(users, pk=pk)})
 
@@ -67,7 +67,7 @@ def paginate(queryset, page):
     return Paginator(queryset, constants.PAGE_SIZE).get_page(page)
 
 
-def listing(request, items, key, template, active_filter=None):
+def render_listing(request, items, key, template, active_filter=None):
     skill = request.GET.get("skill")
     if skill:
         items = items.filter(skills__name=skill)
@@ -87,42 +87,46 @@ def listing(request, items, key, template, active_filter=None):
     )
 
 
-def participants(request):
+def list_users(request):
     people = User.objects.all()
     active = None
     if request.user.is_authenticated:
         active = request.GET.get("filter")
         if active in constants.USER_FILTERS:
             people = people.filter(**{constants.USER_FILTERS[active]: request.user}).distinct()
-    return listing(request, people, "participants", "users/participants.html", active)
+    return render_listing(request, people, "participants", "users/participants.html", active)
 
 
-def project_query(user):
-    items = Project.objects.with_member_count().select_related("owner")
+def get_projects_for_user(user):
+    items = Project.objects.annotate_member_count().select_related("owner")
     if user.is_authenticated:
         items = items.annotate(favorited=Exists(user.favorites.filter(pk=OuterRef("pk"))))
     return items
 
 
 @ensure_csrf_cookie
-def projects(request):
-    return listing(request, project_query(request.user), "projects", "projects/project_list.html")
+def list_projects(request):
+    return render_listing(
+        request, get_projects_for_user(request.user), "projects", "projects/project_list.html"
+    )
 
 
 @login_required
 @ensure_csrf_cookie
-def favorites(request):
-    items = project_query(request.user).filter(interested_users=request.user)
+def list_favorites(request):
+    items = get_projects_for_user(request.user).filter(interested_users=request.user)
     return render(request, "projects/favorite_projects.html", {"projects": items})
 
 
 @ensure_csrf_cookie
-def detail(request, pk):
-    project = get_object_or_404(project_query(request.user).prefetch_related("participants"), pk=pk)
+def show_project(request, pk):
+    project = get_object_or_404(
+        get_projects_for_user(request.user).prefetch_related("participants"), pk=pk
+    )
     return render(request, "projects/project-details.html", {"project": project})
 
 
-def owned_project(user, pk):
+def get_owned_project(user, pk):
     project = get_object_or_404(Project, pk=pk)
     if project.owner_id != user.pk:
         raise PermissionDenied
@@ -132,7 +136,7 @@ def owned_project(user, pk):
 @login_required
 @transaction.atomic
 def edit_project(request, pk=None):
-    project = owned_project(request.user, pk) if pk else Project(owner=request.user)
+    project = get_owned_project(request.user, pk) if pk else Project(owner=request.user)
     form = ProjectForm(request.POST if request.method == "POST" else None, instance=project)
     if not form.is_valid():
         context = {"form": form, "is_edit": pk is not None}
@@ -145,7 +149,7 @@ def edit_project(request, pk=None):
 @login_required
 @require_POST
 @transaction.atomic
-def project_action(request, pk, action):
+def handle_project_action(request, pk, action):
     project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
     owner = request.user.pk == project.owner_id
     if action == "complete":
@@ -171,7 +175,7 @@ def project_action(request, pk, action):
     return JsonResponse({"status": "ok", action: adding})
 
 
-def suggestions(request):
+def suggest_skills(request):
     skills = Skill.objects.filter(name__istartswith=request.GET.get("q", "").strip())
     return JsonResponse(list(skills.values("id", "name")[: constants.SUGGESTION_LIMIT]), safe=False)
 
@@ -179,9 +183,9 @@ def suggestions(request):
 @login_required
 @require_POST
 @transaction.atomic
-def skills(request, pk, skill_id=None, project=False):
+def update_skills(request, pk, skill_id=None, project=False):
     if project:
-        target = owned_project(request.user, pk)
+        target = get_owned_project(request.user, pk)
     elif pk == request.user.pk:
         target = request.user
     else:

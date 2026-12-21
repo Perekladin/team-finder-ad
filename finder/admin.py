@@ -81,7 +81,7 @@ class SkillUsageFilter(admin.SimpleListFilter):
 
 @admin.register(Skill)
 class SkillAdmin(admin.ModelAdmin):
-    list_display = ("name", "users_total", "projects_total")
+    list_display = ("name", "get_user_count", "get_project_count")
     search_fields = ("name",)
     list_filter = (SkillUsageFilter,)
 
@@ -96,9 +96,9 @@ class SkillAdmin(admin.ModelAdmin):
         )
 
     @admin.display(description="Пользователи", ordering="user_count")
-    def users_total(self, obj):
+    def get_user_count(self, obj):
         return obj.user_count
 
     @admin.display(description="Проекты", ordering="project_count")
-    def projects_total(self, obj):
+    def get_project_count(self, obj):
         return obj.project_count
